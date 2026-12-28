@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { Bookmark, CircleUserRound, HousePlus, LayoutDashboard, MapPin, Menu, UserRound, X } from 'lucide-react'
-import { logoutDemoUser, useDemoUser } from '../services'
+import { Bell, Bookmark, CalendarCheck, CircleUserRound, GitCompareArrows, HousePlus, LayoutDashboard, MapPin, Menu, MessageSquare, UserRound, X } from 'lucide-react'
+import { getUserDisplayLabel, logoutDemoUser, useChatThreads, useCompareIds, useDemoUser, useNotifications } from '../services'
+import { CurrencySwitcher } from './CurrencySwitcher'
 
 export function Header({ host = false, minimal = false }: {host?: boolean; minimal?:boolean}) {
   const [open, setOpen] = useState(false)
@@ -12,13 +13,21 @@ export function Header({ host = false, minimal = false }: {host?: boolean; minim
   const mainNavItems = useRef<Record<string, HTMLAnchorElement | null>>({})
   const [navIndicator, setNavIndicator] = useState({ left: 0, width: 0, visible: false })
   const user = useDemoUser()
+  const compareIds = useCompareIds()
+  const notifications = useNotifications()
+  const threads = useChatThreads()
+  const unreadNotifs = notifications.filter((item) => !item.read).length
+  const unreadMessages = threads.reduce(
+    (sum, thread) => sum + (host ? thread.unreadForOwner : thread.unreadForTenant),
+    0,
+  )
   const isHostUser = user?.role === 'Host' || user?.role === 'PG Owner'
   const routeKey = `${location.pathname}${location.search}${location.hash}`
   const [prevRoute, setPrevRoute] = useState(routeKey)
   const activeNavItem = location.pathname === '/'
     ? location.hash === '#why-nearnest' ? 'how' : location.hash ? '' : 'home'
     : location.pathname === '/about' ? 'about'
-      : ['/explore', '/pg/', '/account/saved'].some(path => location.pathname.startsWith(path)) ? 'explore' : ''
+      : ['/explore', '/pg/', '/account/saved', '/account/bookings', '/account/messages', '/account/notifications'].some(path => location.pathname.startsWith(path)) ? 'explore' : ''
 
   useLayoutEffect(() => {
     const updateIndicator = () => {
@@ -123,6 +132,17 @@ export function Header({ host = false, minimal = false }: {host?: boolean; minim
             </Link>
           ) : (
             <>
+              <CurrencySwitcher className="header-currency" />
+              <Link
+                to="/account/notifications"
+                className="notif-bell-btn"
+                aria-label={unreadNotifs > 0 ? `Notifications (${unreadNotifs} unread)` : 'Notifications'}
+              >
+                <Bell size={18} strokeWidth={1.9} aria-hidden="true" />
+                {unreadNotifs > 0 && (
+                  <span className="notif-badge">{unreadNotifs > 9 ? '9+' : unreadNotifs}</span>
+                )}
+              </Link>
               {!host && (
                 <NavLink className="host-header-link" to={isHostUser ? '/host/dashboard' : '/become-a-host'}>
                   <HousePlus size={15} strokeWidth={1.9} aria-hidden="true"/>
@@ -144,13 +164,13 @@ export function Header({ host = false, minimal = false }: {host?: boolean; minim
                 {host ? (
                   <>
                     <UserRound size={16}/>
-                    <span>{user?.fullName || user?.email || 'Host demo'}</span>
+                    <span>{user ? getUserDisplayLabel(user) : 'Host demo'}</span>
                   </>
                 ) : user ? (
                   <>
                     <Menu size={17}/>
                     <UserRound size={17}/>
-                    <span>{user.fullName || user.email.split('@')[0]}</span>
+                    <span>{getUserDisplayLabel(user)}</span>
                   </>
                 ) : (
                   <>
@@ -172,11 +192,21 @@ export function Header({ host = false, minimal = false }: {host?: boolean; minim
                 <div className="profile-dropdown" role="menu">
                   {user && (
                     <div className="profile-dropdown-user">
-                      <strong>{user.fullName || user.email}</strong>
+                      <strong>{getUserDisplayLabel(user)}</strong>
                       <small>{user.role} demo session</small>
                     </div>
                   )}
                   <Link to="/account/saved" role="menuitem" onClick={() => setProfileOpen(false)}>Wishlist</Link>
+                  <Link to="/account/bookings" role="menuitem" onClick={() => setProfileOpen(false)}>My Bookings</Link>
+                  <Link to="/account/messages" role="menuitem" onClick={() => setProfileOpen(false)}>
+                    Messages{unreadMessages > 0 ? ` (${unreadMessages})` : ''}
+                  </Link>
+                  <Link to="/account/notifications" role="menuitem" onClick={() => setProfileOpen(false)}>
+                    Notifications{unreadNotifs > 0 ? ` (${unreadNotifs})` : ''}
+                  </Link>
+                  <Link to="/compare" role="menuitem" onClick={() => setProfileOpen(false)}>
+                    Compare PGs{compareIds.length > 0 ? ` (${compareIds.length})` : ''}
+                  </Link>
                   {host ? (
                     <>
                       <Link to="/host/onboarding" role="menuitem" onClick={() => setProfileOpen(false)}>List another PG</Link>
@@ -234,20 +264,31 @@ export function Header({ host = false, minimal = false }: {host?: boolean; minim
               <>
                 <Link to="/host/dashboard" onClick={closeDrawer}><LayoutDashboard size={18}/> Overview</Link>
                 <a href="#listings" onClick={closeDrawer}><HousePlus size={18}/> My PG listings</a>
+                <a href="#bookings" onClick={closeDrawer}><CalendarCheck size={18}/> Booking requests</a>
                 <a href="#enquiries" onClick={closeDrawer}><CircleUserRound size={18}/> Tenant enquiries</a>
+                <a href="#messages" onClick={closeDrawer}><MessageSquare size={18}/> Messages{unreadMessages > 0 ? ` (${unreadMessages})` : ''}</a>
                 <Link to="/host/onboarding" onClick={closeDrawer}><HousePlus size={18}/> List another PG</Link>
+                <Link to="/account/notifications" onClick={closeDrawer}><Bell size={18}/> Notifications{unreadNotifs > 0 ? ` (${unreadNotifs})` : ''}</Link>
                 <Link to="/account/saved" onClick={closeDrawer}><Bookmark size={18}/> Saved PGs</Link>
+                <Link to="/compare" onClick={closeDrawer}><GitCompareArrows size={18}/> Compare PGs{compareIds.length > 0 ? ` (${compareIds.length})` : ''}</Link>
               </>
             ) : (
               <>
                 <NavLink to="/" end onClick={closeDrawer}>Home</NavLink>
                 <NavLink to="/explore" onClick={closeDrawer}>Explore PGs</NavLink>
+                <NavLink to="/compare" onClick={closeDrawer}>Compare PGs{compareIds.length > 0 ? ` (${compareIds.length})` : ''}</NavLink>
                 <NavLink to="/account/saved" onClick={closeDrawer}>Saved PGs</NavLink>
+                <NavLink to="/account/bookings" onClick={closeDrawer}>My Bookings</NavLink>
+                <NavLink to="/account/messages" onClick={closeDrawer}>Messages{unreadMessages > 0 ? ` (${unreadMessages})` : ''}</NavLink>
+                <NavLink to="/account/notifications" onClick={closeDrawer}>Notifications{unreadNotifs > 0 ? ` (${unreadNotifs})` : ''}</NavLink>
                 <Link to="/#why-nearnest" onClick={closeDrawer}>How it works</Link>
                 <Link to="/about" onClick={closeDrawer}>About us</Link>
                 <Link to="/host/dashboard" onClick={closeDrawer}>Owner dashboard</Link>
               </>
             )}
+            <div className="mobile-drawer-currency">
+              <CurrencySwitcher showLabel />
+            </div>
           </div>
 
           <div className="mobile-drawer-footer">
@@ -256,7 +297,7 @@ export function Header({ host = false, minimal = false }: {host?: boolean; minim
                 {user && (
                   <div className="mobile-user-box">
                     <div className="mobile-user-meta">
-                      <strong>{user.fullName || user.email}</strong>
+                      <strong>{getUserDisplayLabel(user)}</strong>
                       <small>{user.role} demo session</small>
                     </div>
                     <button
@@ -284,7 +325,7 @@ export function Header({ host = false, minimal = false }: {host?: boolean; minim
                 {user ? (
                   <div className="mobile-user-box">
                     <div className="mobile-user-meta">
-                      <strong>{user.fullName || user.email}</strong>
+                      <strong>{getUserDisplayLabel(user)}</strong>
                       <small>{user.role} demo session</small>
                     </div>
                     <button
@@ -326,6 +367,9 @@ export function Footer() {
         </div>
         <div className="footer-links">
           <Link to="/explore">Explore PGs</Link>
+          <Link to="/compare">Compare PGs</Link>
+          <Link to="/account/bookings">My Bookings</Link>
+          <Link to="/account/messages">Messages</Link>
           <Link to="/become-a-host">Become a Host</Link>
           <Link to="/about">About us</Link>
           <Link to="/owner">Owner dashboard</Link>
