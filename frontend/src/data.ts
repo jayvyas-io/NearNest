@@ -64,7 +64,27 @@ export const properties: Property[] = [
   { id:'willow-living-ecity', name:'Willow Living', locality:'Electronic City', nearby:'Infosys', room:'Double Sharing', gender:'Girls PG', rent:7800, deposit:15000, distance:.7, availability:'Available', amenities:['Wi-Fi','Food','Housekeeping'], image:propertyPhotos.willowLiving.cover, images:[propertyPhotos.willowLiving.cover,...propertyPhotos.willowLiving.gallery], description:'A practical shared stay close to Electronic City workplaces.', beds:8, food:true },
 ]
 
+export type CategoryItem = {
+  id: string
+  name: string
+  icon: string
+  room?: string
+  gender?: string
+  exploreUrl: string
+}
+
+export const HOME_CATEGORIES: CategoryItem[] = [
+  { id: 'all', name: 'All PGs', icon: 'apps', exploreUrl: '/explore' },
+  { id: 'single', name: 'Single Sharing', icon: 'single_bed', room: 'Single Sharing', exploreUrl: '/explore?room=Single%20Sharing' },
+  { id: 'double', name: 'Double Sharing', icon: 'king_bed', room: 'Double Sharing', exploreUrl: '/explore?room=Double%20Sharing' },
+  { id: 'triple', name: 'Triple Sharing', icon: 'groups', room: 'Triple Sharing', exploreUrl: '/explore?room=Triple%20Sharing' },
+  { id: 'girls', name: 'Girls PG', icon: 'female', gender: 'Girls PG', exploreUrl: '/explore?gender=Girls%20PG' },
+  { id: 'boys', name: 'Boys PG', icon: 'male', gender: 'Boys PG', exploreUrl: '/explore?gender=Boys%20PG' },
+  { id: 'coliving', name: 'Co-living', icon: 'apartment', gender: 'Unisex PG', exploreUrl: '/explore?gender=Unisex%20PG' },
+]
+
 export const formatINR = (amount: number) => `₹${new Intl.NumberFormat('en-IN').format(amount)}`
 export const getSavedIds = (): string[] => { try { return JSON.parse(localStorage.getItem('nearnest:saved') || '[]') as string[] } catch { return [] } }
 export const saveIds = (ids: string[]) => localStorage.setItem('nearnest:saved', JSON.stringify(ids))
 export const getProperty = (id?: string) => properties.find((property) => property.id === id) ?? properties[0]
+export const findSampleProperty = (id?: string): Property | undefined => properties.find((property) => property.id === id)

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { Bookmark, CircleUserRound, HousePlus, LayoutDashboard, MapPin, Menu, UserRound, X } from 'lucide-react'
-import { getDemoUser, logoutDemoUser } from '../services'
+import { logoutDemoUser, useDemoUser } from '../services'
 
 export function Header({ host = false, minimal = false }: {host?: boolean; minimal?:boolean}) {
   const [open, setOpen] = useState(false)
@@ -11,7 +11,8 @@ export function Header({ host = false, minimal = false }: {host?: boolean; minim
   const mainNavRef = useRef<HTMLElement>(null)
   const mainNavItems = useRef<Record<string, HTMLAnchorElement | null>>({})
   const [navIndicator, setNavIndicator] = useState({ left: 0, width: 0, visible: false })
-  const user = getDemoUser()
+  const user = useDemoUser()
+  const isHostUser = user?.role === 'Host' || user?.role === 'PG Owner'
   const routeKey = `${location.pathname}${location.search}${location.hash}`
   const [prevRoute, setPrevRoute] = useState(routeKey)
   const activeNavItem = location.pathname === '/'
@@ -123,14 +124,16 @@ export function Header({ host = false, minimal = false }: {host?: boolean; minim
           ) : (
             <>
               {!host && (
-                <NavLink className="host-header-link" to="/become-a-host">
+                <NavLink className="host-header-link" to={isHostUser ? '/host/dashboard' : '/become-a-host'}>
                   <HousePlus size={15} strokeWidth={1.9} aria-hidden="true"/>
-                  <span>Become a Host</span>
+                  <span>{isHostUser ? 'Host Dashboard' : 'Become a Host'}</span>
                 </NavLink>
               )}
-              <Link className="nav-login" to={host ? '/' : '/auth/login'}>
-                {host ? 'Switch to Tenant view' : 'Login / Sign up'}
-              </Link>
+              {(host || !user) && (
+                <Link className="nav-login" to={host ? '/' : '/auth/login'}>
+                  {host ? 'Switch to Tenant view' : 'Login / Sign up'}
+                </Link>
+              )}
               <button
                 type="button"
                 className="profile-button"
@@ -141,7 +144,13 @@ export function Header({ host = false, minimal = false }: {host?: boolean; minim
                 {host ? (
                   <>
                     <UserRound size={16}/>
-                    <span>{user?.fullName || 'Aarav Mehta'}</span>
+                    <span>{user?.fullName || user?.email || 'Host demo'}</span>
+                  </>
+                ) : user ? (
+                  <>
+                    <Menu size={17}/>
+                    <UserRound size={17}/>
+                    <span>{user.fullName || user.email.split('@')[0]}</span>
                   </>
                 ) : (
                   <>
@@ -161,10 +170,39 @@ export function Header({ host = false, minimal = false }: {host?: boolean; minim
               </button>
               {profileOpen && (
                 <div className="profile-dropdown" role="menu">
+                  {user && (
+                    <div className="profile-dropdown-user">
+                      <strong>{user.fullName || user.email}</strong>
+                      <small>{user.role} demo session</small>
+                    </div>
+                  )}
                   <Link to="/account/saved" role="menuitem" onClick={() => setProfileOpen(false)}>Wishlist</Link>
-                  <Link to="/host/dashboard" role="menuitem" onClick={() => setProfileOpen(false)}>Owner dashboard</Link>
-                  <Link to="/become-a-host" role="menuitem" onClick={() => setProfileOpen(false)}>Become a Host</Link>
-                  <Link to="/auth/login" role="menuitem" onClick={() => setProfileOpen(false)}>Login / Sign up</Link>
+                  {host ? (
+                    <>
+                      <Link to="/host/onboarding" role="menuitem" onClick={() => setProfileOpen(false)}>List another PG</Link>
+                      <Link to="/" role="menuitem" onClick={() => setProfileOpen(false)}>Switch to Tenant view</Link>
+                    </>
+                  ) : (
+                    <>
+                      <Link to="/host/dashboard" role="menuitem" onClick={() => setProfileOpen(false)}>Owner dashboard</Link>
+                      <Link to="/become-a-host" role="menuitem" onClick={() => setProfileOpen(false)}>Become a Host</Link>
+                    </>
+                  )}
+                  {user ? (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="profile-dropdown-btn"
+                      onClick={() => {
+                        logoutDemoUser()
+                        setProfileOpen(false)
+                      }}
+                    >
+                      Sign out
+                    </button>
+                  ) : (
+                    <Link to="/auth/login" role="menuitem" onClick={() => setProfileOpen(false)}>Login / Sign up</Link>
+                  )}
                 </div>
               )}
             </>
@@ -214,9 +252,29 @@ export function Header({ host = false, minimal = false }: {host?: boolean; minim
 
           <div className="mobile-drawer-footer">
             {host ? (
-              <Link className="btn btn-primary full" to="/" onClick={closeDrawer}>
-                Switch to Tenant view
-              </Link>
+              <>
+                {user && (
+                  <div className="mobile-user-box">
+                    <div className="mobile-user-meta">
+                      <strong>{user.fullName || user.email}</strong>
+                      <small>{user.role} demo session</small>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-outline full"
+                      onClick={() => {
+                        logoutDemoUser()
+                        closeDrawer()
+                      }}
+                    >
+                      Sign out
+                    </button>
+                  </div>
+                )}
+                <Link className="btn btn-primary full" to="/" onClick={closeDrawer}>
+                  Switch to Tenant view
+                </Link>
+              </>
             ) : (
               <>
                 <Link className="mobile-host-cta" to="/become-a-host" onClick={closeDrawer}>

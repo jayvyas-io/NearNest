@@ -1,23 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-
-export type CategoryItem = {
-  id: string
-  name: string
-  icon: string
-  room?: string
-  gender?: string
-  exploreUrl: string
-}
-
-export const HOME_CATEGORIES: CategoryItem[] = [
-  { id: 'all', name: 'All PGs', icon: 'apps', exploreUrl: '/explore' },
-  { id: 'single', name: 'Single Sharing', icon: 'single_bed', room: 'Single Sharing', exploreUrl: '/explore?room=Single%20Sharing' },
-  { id: 'double', name: 'Double Sharing', icon: 'king_bed', room: 'Double Sharing', exploreUrl: '/explore?room=Double%20Sharing' },
-  { id: 'triple', name: 'Triple Sharing', icon: 'groups', room: 'Triple Sharing', exploreUrl: '/explore?room=Triple%20Sharing' },
-  { id: 'girls', name: 'Girls PG', icon: 'female', gender: 'Girls PG', exploreUrl: '/explore?gender=Girls%20PG' },
-  { id: 'boys', name: 'Boys PG', icon: 'male', gender: 'Boys PG', exploreUrl: '/explore?gender=Boys%20PG' },
-  { id: 'coliving', name: 'Co-living', icon: 'apartment', gender: 'Unisex PG', exploreUrl: '/explore?gender=Unisex%20PG' },
-]
+import { HOME_CATEGORIES, type CategoryItem } from '../data'
 
 export function CategoryNavbar({
   activeId,
